@@ -1158,6 +1158,48 @@ function saveForm() {
   renderSheet();
 }
 
+/* ---------- appearance: Automatic / Light / Dark ---------- */
+const THEME_ICONS = {
+  auto: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg>`,
+  light: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>`,
+  dark: `<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>`
+};
+const THEME_OPTS = [
+  ["auto", "Automatic", "Match my iPhone's setting"],
+  ["light", "Light", "Bright, for daytime"],
+  ["dark", "Dark", "Easier on the eyes at night"]
+];
+const themeMQ = window.matchMedia("(prefers-color-scheme: dark)");
+function themeChoice() { let t; try { t = localStorage.getItem("nwsb.theme"); } catch {} return t === "light" || t === "dark" ? t : "auto"; }
+function applyTheme() {
+  const t = themeChoice(), root = document.documentElement;
+  if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+  const dark = t === "dark" || (t === "auto" && themeMQ.matches);
+  // one theme-color for the status bar area, matching what is actually shown
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => {
+    if (i === 0) { m.setAttribute("content", dark ? "#0b1217" : "#eef2f4"); m.removeAttribute("media"); } else m.remove();
+  });
+  $("#theme-btn").innerHTML = THEME_ICONS[t];
+  $("#theme-btn").setAttribute("aria-label", "Appearance: " + THEME_OPTS.find(o => o[0] === t)[1]);
+}
+function setTheme(t) {
+  try { if (t === "auto") localStorage.removeItem("nwsb.theme"); else localStorage.setItem("nwsb.theme", t); } catch {}
+  applyTheme(); renderThemeMenu();
+}
+function renderThemeMenu() {
+  const t = themeChoice();
+  $("#theme-menu").innerHTML = `<div class="tm-h">Appearance</div>` + THEME_OPTS.map(([v, l, d]) =>
+    `<button role="menuitemradio" aria-checked="${v === t}" data-theme-opt="${v}">${THEME_ICONS[v]}<span>${l}<small>${d}</small></span></button>`).join("");
+  $("#theme-menu").querySelectorAll("[data-theme-opt]").forEach(b => b.addEventListener("click", () => { setTheme(b.dataset.themeOpt); closeThemeMenu(); }));
+}
+function openThemeMenu() { renderThemeMenu(); $("#theme-menu").hidden = false; $("#theme-btn").setAttribute("aria-expanded", "true"); }
+function closeThemeMenu() { $("#theme-menu").hidden = true; $("#theme-btn").setAttribute("aria-expanded", "false"); }
+$("#theme-btn").addEventListener("click", e => { e.stopPropagation(); $("#theme-menu").hidden ? openThemeMenu() : closeThemeMenu(); });
+document.addEventListener("click", e => { if (!$("#theme-menu").hidden && !e.target.closest("#theme-menu")) closeThemeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeThemeMenu(); });
+(themeMQ.addEventListener ? themeMQ.addEventListener("change", applyTheme) : themeMQ.addListener(applyTheme));
+applyTheme();
+
 /* ---------- boot ---------- */
 document.addEventListener("load", e => { if (e.target.matches && e.target.matches("img[data-fig]")) e.target.previousElementSibling.hidden = true; }, true);
 document.addEventListener("error", e => {

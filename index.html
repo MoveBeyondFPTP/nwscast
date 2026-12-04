@@ -8,7 +8,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NWScast">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b1217">
+<meta name="theme-color" content="#0b1217" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
+<script>
+  // Theme chosen in the app: "dark" or "light"; anything else follows the iPhone's setting.
+  (function () {
+    var t; try { t = localStorage.getItem("nwsb.theme"); } catch (e) {}
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: one-screen app — sticky top bar with location chips, scrolling panel, fixed six-tab bar. Dark-first, follows the phone's light/dark setting. */
+/* Layout: one-screen app — sticky top bar with location chips, scrolling panel, fixed six-tab bar. Dark-first; follows the phone's light/dark setting unless the theme menu sets data-theme. */
 :root {
   color-scheme: dark;
   --bg: #0b1217;
@@ -37,6 +45,8 @@
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --tabbar-h: 58px;
   --topbar-h: 110px;
+  --img-filter: brightness(.8) contrast(1.06);
+  --bar-opacity: .88;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -45,6 +55,7 @@
     --ink: #0e1a21; --muted: #586c77; --accent: #b0640e; --accent-ink: #ffffff; --ridge: #dde5e9; --scrim: rgb(10 20 26 / .35);
     --sun: #f0a524; --moon: #8e9bb3; --cloud: #b7c4cb; --cloud-2: #7d8f99;
     --rain: #2d84c7; --snow: #6f9cc9; --bolt: #e8a800; --fog: #8696a0;
+    --img-filter: none; --bar-opacity: 1;
   }
 }
 :root[data-theme="light"] {
@@ -53,6 +64,7 @@
   --ink: #0e1a21; --muted: #586c77; --accent: #b0640e; --accent-ink: #ffffff; --ridge: #dde5e9; --scrim: rgb(10 20 26 / .35);
   --sun: #f0a524; --moon: #8e9bb3; --cloud: #b7c4cb; --cloud-2: #7d8f99;
   --rain: #2d84c7; --snow: #6f9cc9; --bolt: #e8a800; --fog: #8696a0;
+  --img-filter: none; --bar-opacity: 1;
 }
 
 * { box-sizing: border-box; }
@@ -98,6 +110,22 @@ body.sheet-open { overflow: hidden; }
 }
 .iconbtn svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .refresh.spin svg { animation: spin 1s linear infinite; }
+.topbar-actions { display: flex; gap: 8px; flex: none; position: relative; }
+.theme-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 25; min-width: 230px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / .35); display: flex; flex-direction: column;
+}
+.theme-menu .tm-h { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px 4px; }
+.theme-menu button {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px;
+  padding: 10px; border-radius: 9px; font-size: 15px; font-weight: 600;
+}
+.theme-menu button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.theme-menu button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-menu button[aria-checked="true"] { background: var(--surface-2); color: var(--accent); }
+.theme-menu button[aria-checked="true"] small { color: var(--muted); }
+.theme-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Location chips */
@@ -179,7 +207,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .wk-pp { font-size: 12px; font-weight: 600; color: var(--rain); height: 17px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .wk-pp.dry { color: var(--muted); opacity: .55; }
 .wk-track { position: relative; width: 100%; height: 230px; margin-block: 6px; }
-.wk-bar { position: absolute; left: 50%; width: 12px; margin-left: -6px; border-radius: 7px; }
+.wk-bar { position: absolute; left: 50%; width: 12px; margin-left: -6px; border-radius: 7px; opacity: var(--bar-opacity); }
 .wk-hi, .wk-lo { position: absolute; left: 0; right: 0; text-align: center; font-variant-numeric: tabular-nums; }
 .wk-hi { font-weight: 700; font-size: 17px; }
 .wk-lo { font-size: 15px; color: var(--muted); }
@@ -229,7 +257,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 /* Images */
 .figure { overflow: hidden; }
 .figure .frame { position: relative; background: #0f1418; min-height: 180px; display: grid; place-items: center; }
-.figure img { display: block; width: 100%; height: auto; }
+.figure img { display: block; width: 100%; height: auto; filter: var(--img-filter); }
 .figure .ph { position: absolute; color: #9fb0b9; font-size: 13px; text-align: center; padding: 20px; }
 .figure .cap { padding: 10px 14px; display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
 .btn-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; color: var(--accent); text-decoration: none; }
@@ -353,9 +381,13 @@ details[open] > summary .chev { transform: rotate(90deg); }
       <div class="wordmark" id="wordmark">NWS<span>cast</span></div>
       <div class="sub" id="sub">Loading…</div>
     </div>
-    <button class="iconbtn refresh" id="refresh" aria-label="Refresh forecast">
-      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-    </button>
+    <div class="topbar-actions">
+      <button class="iconbtn" id="theme-btn" aria-label="Appearance" aria-haspopup="true" aria-expanded="false"></button>
+      <button class="iconbtn refresh" id="refresh" aria-label="Refresh forecast">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      </button>
+      <div class="theme-menu" id="theme-menu" role="menu" hidden></div>
+    </div>
   </div>
   <div class="chips" id="chips" aria-label="Locations"></div>
 </header>
@@ -389,6 +421,6 @@ details[open] > summary .chev { transform: rotate(90deg); }
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></div>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
